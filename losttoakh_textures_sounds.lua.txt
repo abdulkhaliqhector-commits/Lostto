@@ -1,0 +1,227 @@
+--// LOSTTOAKH TEXTURE + SOUND REPLACEMENT
+--// Luau / iPad / Delta
+
+local W,A=writefile,getcustomasset or getsynasset
+
+if not(W and A)then
+    warn("custom asset APIs missing")
+    return
+end
+
+--==================================================
+-- ASSET DOWNLOADER
+--==================================================
+
+local function get(n,u)
+    local ok,r=pcall(function()
+        local d=game:HttpGet(u)
+        if not d or #d<500 or d:sub(1,3)=="404" then
+            error("bad download: "..u)
+        end
+        W(n,d)
+        return A(n)
+    end)
+
+    if ok then
+        return r
+    end
+
+    warn(r)
+end
+
+--==================================================
+-- TEXTURE REPLACEMENT
+--==================================================
+
+local TARGET_ID="7658055825"
+
+local TEXTURE_URL=
+    "https://raw.githubusercontent.com/Prlngzz/Prlngzz-Textures/main/FLow%20Textures.png"
+
+local NEW_TEXTURE=get(
+    "losttoakh_flow_textures.png",
+    TEXTURE_URL
+)
+
+if NEW_TEXTURE then
+
+    local function replaceTexture(obj)
+        if not(obj:IsA("Decal") or obj:IsA("Texture"))then
+            return
+        end
+
+        local currentId=tostring(obj.Texture):match("%d+")
+
+        if currentId==TARGET_ID then
+            obj.Texture=NEW_TEXTURE
+        end
+    end
+
+    for _,obj in ipairs(game:GetDescendants())do
+        replaceTexture(obj)
+    end
+
+    game.DescendantAdded:Connect(function(obj)
+        task.wait(.2)
+        replaceTexture(obj)
+    end)
+
+else
+    warn("Failed to load designated Flow Textures PNG")
+end
+
+--==================================================
+-- SOUND EFFECT ASSETS
+--==================================================
+
+local Sounds={
+
+    ["kill sound"]={
+        ids={16530229616,16530229541,16530229695},
+        url="https://github.com/leitopatatua-lab/imaen/raw/refs/heads/main/nino-nakano-bye-bye.mp3",
+        file="losttoakh_kill.mp3"
+    },
+
+    ["matchpoint"]={
+        ids={17026600996},
+        url="https://github.com/uokkna/idfk/raw/refs/heads/main/doki.MP3",
+        file="losttoakh_matchpoint.mp3"
+    },
+
+    ["win game"]={
+        ids={18239670056},
+        url="https://github.com/leitopatatua-lab/skibidi/raw/refs/heads/main/day%201.MP3",
+        file="losttoakh_win.mp3"
+    },
+
+    ["Die"]={
+        ids={17016581922},
+        url="https://github.com/leitopatatua-lab/skibidi/raw/refs/heads/main/0821%20(1)(3).MP3",
+        file="losttoakh_die.mp3"
+    },
+
+    ["Load sound"]={
+        ids={6384899588},
+        url="https://github.com/leitopatatua-lab/skibidi/raw/refs/heads/main/0821%20(1).MP3",
+        file="losttoakh_load.mp3"
+    },
+
+    ["4-4"]={
+        ids={17467242617},
+        url="https://github.com/leitopatatua-lab/echo-imagen-README.md/raw/refs/heads/main/4-4%20sudden%20death.MP3",
+        file="losttoakh_44.mp3"
+    },
+
+    ["lobby sound"]={
+        ids={
+            17697682466,
+            17733314783,
+            100081814360953,
+            86062306109271,
+            82135261819112,
+            96771526359691,
+            120824068504773,
+            114306049661290,
+            91718252417630,
+            119694504935889
+        },
+        url="https://github.com/leitopatatua-lab/echo-imagen-README.md/raw/refs/heads/main/lobby%20song.MP3",
+        file="losttoakh_lobby.mp3"
+    },
+
+    ["Stolen slide lel"]={
+        ids={16737738420},
+        url="https://github.com/leitopatatua-lab/imaen/raw/refs/heads/main/sparkle.wav",
+        file="losttoakh_slide.wav"
+    },
+
+    ["Double jump"]={
+        ids={16770456156},
+        url="https://github.com/leitopatatua-lab/echo-imagen-README.md/raw/refs/heads/main/bell%20ding%20sfx.ogg",
+        file="losttoakh_doublejump.ogg"
+    },
+
+    ["Click sfc"]={
+        ids={177266782},
+        url="https://github.com/leitopatatua-lab/imaen/raw/refs/heads/main/osu%20hitsound.ogg",
+        file="losttoakh_click.ogg"
+    }
+}
+
+--==================================================
+-- DOWNLOAD + BUILD SOUND ID MAP
+--==================================================
+
+local SoundAssets={}
+local SoundIdMap={}
+
+for name,data in pairs(Sounds)do
+
+    local asset=get(data.file,data.url)
+
+    SoundAssets[name]=asset
+
+    if asset then
+        for _,id in ipairs(data.ids)do
+            SoundIdMap[tostring(id)]=asset
+        end
+    end
+
+    task.wait(.12)
+end
+
+--==================================================
+-- SOUND REPLACEMENT
+--==================================================
+
+local function getSoundId(sound)
+    if not sound:IsA("Sound")then
+        return nil
+    end
+
+    return tostring(sound.SoundId):match("%d+")
+end
+
+local function replaceSound(sound)
+    if not sound:IsA("Sound")then
+        return
+    end
+
+    local id=getSoundId(sound)
+
+    if not id then
+        return
+    end
+
+    local replacement=SoundIdMap[id]
+
+    if not replacement then
+        return
+    end
+
+    pcall(function()
+        local wasPlaying=sound.Playing
+
+        sound.SoundId=replacement
+
+        if wasPlaying then
+            sound.TimePosition=0
+            sound:Play()
+        end
+    end)
+end
+
+for _,obj in ipairs(game:GetDescendants())do
+    replaceSound(obj)
+end
+
+game.DescendantAdded:Connect(function(obj)
+    task.wait(.05)
+    replaceSound(obj)
+end)
+
+--==================================================
+-- DONE
+--==================================================
+
+print("LOSTTOAKH texture + sound replacement loaded.")
