@@ -1,0 +1,62 @@
+--[[ losttoakh - sky-blended name overlay (Delta / executor)
+     Works on top of any sky. Load it with:
+     loadstring(game:HttpGet("YOUR_RAW_GITHUB_LINK"))()
+     Change the settings below to match your sky. To remove: run it with getgenv().LosttoakhNameOff = true ]]
+
+local NAME      = "losttoakh"
+local TOP       = Color3.fromRGB(235, 190, 255)  -- light pink-lilac (top of letters)
+local BOTTOM    = Color3.fromRGB(150, 70, 230)   -- deep purple (bottom of letters)
+local GLOW      = Color3.fromRGB(190, 90, 255)   -- soft outline/glow colour
+local VISIBLE   = 0.35   -- 0 = solid, 1 = invisible (higher blends in more)
+local HEIGHT    = 0.33   -- vertical position: 0 = top of screen, 1 = bottom
+local SIZE      = 0.18   -- text height as a fraction of the screen
+
+local parent = (gethui and gethui()) or game:GetService("CoreGui")
+local old = parent:FindFirstChild("LosttoakhNameGui")
+if old then old:Destroy() end
+if getgenv and getgenv().LosttoakhNameOff then
+    getgenv().LosttoakhNameOff = nil
+    return
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "LosttoakhNameGui"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 1
+gui.Parent = parent
+
+local label = Instance.new("TextLabel")
+label.AnchorPoint = Vector2.new(0.5, 0.5)
+label.Position = UDim2.fromScale(0.5, HEIGHT)
+label.Size = UDim2.fromScale(0.7, SIZE)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.Creepster
+label.Text = NAME
+label.TextScaled = true
+label.TextColor3 = Color3.new(1, 1, 1)   -- the gradient below supplies the colour
+label.TextTransparency = VISIBLE
+label.Parent = gui
+
+local grad = Instance.new("UIGradient")
+grad.Rotation = 90
+grad.Color = ColorSequence.new(TOP, BOTTOM)
+grad.Parent = label
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = GLOW
+stroke.Thickness = 2.5
+stroke.Transparency = math.clamp(VISIBLE + 0.25, 0, 1)
+stroke.Parent = label
+
+-- slow drift and breathing so it feels like part of the sky
+task.spawn(function()
+    local t = 0
+    while label.Parent do
+        t = t + 0.03
+        label.Position = UDim2.fromScale(0.5, HEIGHT + math.sin(t * 0.6) * 0.006)
+        label.TextTransparency = math.clamp(VISIBLE + math.sin(t) * 0.07, 0, 1)
+        task.wait(0.03)
+    end
+end)
+print("[losttoakh] name overlay on")
